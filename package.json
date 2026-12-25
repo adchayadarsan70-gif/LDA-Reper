@@ -1,0 +1,13 @@
+{
+  "name": "lda-reper",
+  "version": "1.0.0",
+  "description": "LDA Reper - Lost Device Application for locating devices via GPS, Bluetooth, WiFi/network signals with radar and alarm",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

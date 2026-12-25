@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="description" content="LDA Reper - Locate lost devices via GPS, Bluetooth, WiFi/network signals with radar and alarm." />
+  <title>LDA Reper - Lost Device Locator</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/leaflet.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="40" height="40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="28" stroke="#4de3c1" stroke-width="2.5" opacity=".35"/>
+            <circle cx="32" cy="32" r="18" stroke="#4de3c1" stroke-width="2" opacity=".55"/>
+            <circle cx="32" cy="32" r="8" stroke="#4de3c1" stroke-width="2"/>
+            <circle cx="32" cy="32" r="2.5" fill="#4de3c1"/>
+            <path d="M32 4 L32 14 M32 50 L32 60 M4 32 L14 32 M50 32 L60 32" stroke="#4de3c1" stroke-width="2" stroke-linecap="round"/>
+            <path d="M32 32 L48 16" stroke="#ff7a6a" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="48" cy="16" r="3" fill="#ff7a6a"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">LDA <span class="accent">Reper</span></div>
+          <div class="brand-tag">Lost Device Locator</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>This device</h2>
+          <span class="pill" id="selfStatusPill">Not registered</span>
+        </div>
+        <div class="self-card" id="selfCard">
+          <div class="self-row">
+            <div class="self-label">Name</div>
+            <div class="self-value" id="selfName">—</div>
+          </div>
+          <div class="self-row">
+            <div class="self-label">ID</div>
+            <div class="self-value mono" id="selfId">—</div>
+          </div>
+          <div class="self-row">
+            <div class="self-label">GPS</div>
+            <div class="self-value" id="selfGps">Waiting...</div>
+          </div>
+          <div class="self-row">
+            <div class="self-label">Network</div>
+            <div class="self-value" id="selfNet">—</div>
+          </div>
+          <div class="self-row">
+            <div class="self-label">Battery</div>
+            <div class="self-value" id="selfBattery">—</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnRegister">Register this device</button>
+          <button class="btn" id="btnPingNow" title="Send location update now">Ping now</button>
+        </div>
+        <p class="hint" id="selfHint">Register this device so it can be located from another device using your owner key.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Your devices</h2>
+          <button class="btn btn-small" id="btnRefresh" title="Refresh list">Refresh</button>
+        </div>
+        <div class="field">
+          <label for="ownerKeyInput">Owner key (keeps your devices together)</label>
+          <div class="input-row">
+            <input type="password" id="ownerKeyInput" placeholder="Paste your owner key" autocomplete="off" />
+            <button class="btn btn-small" id="btnToggleKey" title="Show/hide">Show</button>
+            <button class="btn btn-small" id="btnSaveKey" title="Save key">Save</button>
+          </div>
+          <p class="hint small">The owner key is created when you register your first device. Save it to locate your devices from another phone or PC.</p>
+        </div>
+        <div class="device-list" id="deviceList">
+          <div class="empty">No devices yet. Register this device to get started.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Pair / Find nearby</h2>
+        </div>
+        <p class="hint small">Use Bluetooth to scan for nearby devices (supported in Chrome/Edge on desktop & Android). WiFi/network info is shown from your connection. For precise location, allow GPS.</p>
+        <div class="btn-row">
+          <button class="btn" id="btnBluetoothScan">Scan Bluetooth</button>
+          <button class="btn" id="btnWifiScan">Check network</button>
+        </div>
+        <div class="scan-results" id="scanResults">
+          <div class="scan-empty">No scan yet.</div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="foot-left">
+          <span class="dot online" id="serverDot"></span>
+          <span id="serverStatus">Connecting...</span>
+        </div>
+        <div class="foot-right">v1.0</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="mobile-menu" id="btnMobileMenu" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="topbar-title">
+          <span class="topbar-name">Locator Console</span>
+          <span class="topbar-sub" id="topbarSub">Track, ring, and recover your devices</span>
+        </div>
+        <div class="topbar-actions">
+          <div class="range-control">
+            <label for="rangeLimit">Range limit</label>
+            <select id="rangeLimit">
+              <option value="50">50 m</option>
+              <option value="100" selected>100 m</option>
+              <option value="250">250 m</option>
+              <option value="500">500 m</option>
+              <option value="1000">1 km</option>
+              <option value="5000">5 km</option>
+              <option value="0">No limit (map only)</option>
+            </select>
+          </div>
+          <button class="btn" id="btnInstall" style="display:none;">Install app</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <section class="map-panel">
+          <div class="panel-header map-header">
+            <div>
+              <h2>Live map</h2>
+              <p class="hint small" id="mapHint">Select a device to see its last known location and distance.</p>
+            </div>
+            <div class="map-legend">
+              <span class="legend-item"><span class="swatch you"></span>You</span>
+              <span class="legend-item"><span class="swatch target"></span>Target</span>
+              <span class="legend-item"><span class="swatch range"></span>Range</span>
+            </div>
+          </div>
+          <div id="map" class="map"></div>
+          <div class="map-info-bar">
+            <div class="info-chip">
+              <span class="info-label">Distance</span>
+              <span class="info-value" id="infoDistance">—</span>
+            </div>
+            <div class="info-chip">
+              <span class="info-label">Bearing</span>
+              <span class="info-value" id="infoBearing">—</span>
+            </div>
+            <div class="info-chip">
+              <span class="info-label">In range</span>
+              <span class="info-value" id="infoInRange">—</span>
+            </div>
+            <div class="info-chip">
+              <span class="info-label">Last seen</span>
+              <span class="info-value" id="infoLastSeen">—</span>
+            </div>
+            <div class="info-chip">
+              <span class="info-label">Coordinates</span>
+              <span class="info-value mono" id="infoCoords">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="radar-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Radar locator</h2>
+              <p class="hint small">Shows target direction relative to you. Range ring = selected limit.</p>
+            </div>
+            <div class="radar-mode">
+              <span class="pill muted" id="radarModeLabel">GPS mode</span>
+            </div>
+          </div>
+          <div class="radar-wrap">
+            <canvas id="radar" width="420" height="420" aria-label="Radar display" role="img"></canvas>
+            <div class="radar-center-label">YOU</div>
+          </div>
+          <div class="radar-readout">
+            <div class="readout-item">
+              <div class="readout-label">Target</div>
+              <div class="readout-value" id="radarTarget">None selected</div>
+            </div>
+            <div class="readout-item">
+              <div class="readout-label">Signal / proximity</div>
+              <div class="readout-value" id="radarSignal">—</div>
+            </div>
+          </div>
+          <div class="radar-actions">
+            <button class="btn danger" id="btnRing">Ring device</button>
+            <button class="btn" id="btnStopRing">Stop ring</button>
+            <button class="btn warn" id="btnLostMode">Mark as lost</button>
+            <button class="btn" id="btnFound">Mark found</button>
+          </div>
+          <div class="message-box">
+            <label for="lostMessage">Message to show on lost device</label>
+            <div class="input-row">
+              <input type="text" id="lostMessage" placeholder="e.g. This phone is lost. Please call 555-0123." maxlength="200" />
+              <button class="btn" id="btnSendMessage">Send</button>
+            </div>
+          </div>
+          <div class="alarm-banner" id="alarmBanner" aria-live="polite">
+            <div class="alarm-icon">!</div>
+            <div class="alarm-text">
+              <div class="alarm-title" id="alarmTitle">Device alarm</div>
+              <div class="alarm-body" id="alarmBody">—</div>
+            </div>
+            <button class="btn primary" id="btnDismissAlarm">Dismiss</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="details-panel">
+        <div class="panel-header">
+          <h2>Selected device details</h2>
+          <div class="detail-actions">
+            <button class="btn btn-small" id="btnCopyCoords">Copy coordinates</button>
+            <button class="btn btn-small" id="btnOpenMaps">Open in Google Maps</button>
+            <button class="btn btn-small danger" id="btnDeleteDevice">Remove</button>
+          </div>
+        </div>
+        <div class="details-grid" id="detailsGrid">
+          <div class="detail"><div class="detail-label">Name</div><div class="detail-value" id="dName">—</div></div>
+          <div class="detail"><div class="detail-label">Type / Platform</div><div class="detail-value" id="dPlatform">—</div></div>
+          <div class="detail"><div class="detail-label">Status</div><div class="detail-value" id="dStatus">—</div></div>
+          <div class="detail"><div class="detail-label">Last location</div><div class="detail-value" id="dLocation">—</div></div>
+          <div class="detail"><div class="detail-label">Accuracy</div><div class="detail-value" id="dAccuracy">—</div></div>
+          <div class="detail"><div class="detail-label">Battery</div><div class="detail-value" id="dBattery">—</div></div>
+          <div class="detail"><div class="detail-label">Network</div><div class="detail-value" id="dNetwork">—</div></div>
+          <div class="detail"><div class="detail-label">Bluetooth</div><div class="detail-value" id="dBluetooth">—</div></div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div><strong>LDA Reper</strong> &mdash; GPS/map tracking works anywhere with internet. Bluetooth/radar proximity works when you are near the device. Allow location and notifications for best results.</div>
+        <div class="footer-note">For real-world recovery: keep this app running on devices you own and share the same owner key across them.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h3 id="modalTitle">Register this device</h3>
+        <button class="modal-close" id="modalClose" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label" for="regName">Device name</label>
+        <input type="text" id="regName" class="input" placeholder="e.g. Alex's Phone" maxlength="60" />
+        <label class="field-label" for="regType">Device type</label>
+        <select id="regType" class="input">
+          <option value="phone">Phone</option>
+          <option value="tablet">Tablet</option>
+          <option value="laptop">Laptop / PC</option>
+          <option value="watch">Watch / Wearable</option>
+          <option value="other">Other</option>
+        </select>
+        <p class="hint small" style="margin-top:10px;">This will generate an owner key (if you don't have one). Keep it safe &mdash; it's needed to locate this device from another device.</p>
+        <div class="modal-error" id="modalError"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="modalCancel">Cancel</button>
+        <button class="btn primary" id="modalSubmit">Register device</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="/leaflet.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

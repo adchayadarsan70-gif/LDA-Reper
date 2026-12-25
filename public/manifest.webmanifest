@@ -1,0 +1,35 @@
+{
+  "name": "LDA Reper - Lost Device Locator",
+  "short_name": "LDA Reper",
+  "description": "Locate lost devices via GPS, Bluetooth, WiFi/network signals with radar and alarm.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070d16",
+  "theme_color": "#0b1220",
+  "categories": [
+    "utilities",
+    "maps",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
